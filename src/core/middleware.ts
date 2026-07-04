@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import type { RouteScopedCorsOptions, ExpressMiddlewareFn } from '../types';
-import { buildRouteMap } from './route-map';
+import { buildRouteMap, RouteMatcher } from './route-map';
 import { matchAllowedMethods } from './path-matcher';
 
 const DEFAULT_FALLBACK_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
@@ -23,6 +23,7 @@ const DEFAULT_FALLBACK_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTI
 export function routeScopedCors(options: RouteScopedCorsOptions = {}): ExpressMiddlewareFn {
   const fallbackMethods = options.fallbackMethods ?? DEFAULT_FALLBACK_METHODS;
   let routeMap: Map<string, Set<string>> | null = null;
+  let routeMatchers: RouteMatcher[] = [];
 
   return function routeScopedCorsMiddleware(
     req: Request & { app?: any },
@@ -30,10 +31,15 @@ export function routeScopedCors(options: RouteScopedCorsOptions = {}): ExpressMi
     next: NextFunction,
   ): void {
     if (!routeMap) {
-      routeMap = buildRouteMap(req.app);
+      const result = buildRouteMap(req.app);
+      routeMap = result.map;
+      routeMatchers = result.matchers;
     }
 
-    const allowedMethods = matchAllowedMethods(routeMap, req.path, fallbackMethods);
+    // req.path is relative to the middleware's mount point; req.originalUrl is
+    // always the full path from root regardless of where the middleware is mounted.
+    const fullPath = (req as any).originalUrl?.split('?')[0] ?? req.path;
+    const allowedMethods = matchAllowedMethods(routeMap, routeMatchers, fullPath, fallbackMethods);
 
     res.setHeader('Access-Control-Allow-Methods', allowedMethods.join(', '));
 

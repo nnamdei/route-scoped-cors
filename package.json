@@ -1,6 +1,6 @@
 {
   "name": "route-scoped-cors",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Per-route CORS method scoping middleware for Express and NestJS — prevents HTTP verb tampering by advertising only the methods each route actually handles.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
